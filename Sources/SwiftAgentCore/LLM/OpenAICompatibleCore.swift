@@ -63,7 +63,8 @@ enum OpenAICompatibleCore {
         system: String,
         messages: [LLMMessage],
         tools: [ToolDefinition],
-        onTextDelta: @escaping (String) -> Void
+        onTextDelta: @escaping (String) -> Void,
+        onReasoningDelta: @escaping (String) -> Void = { _ in }
     ) async throws -> LLMResponse {
         let url = endpoint(baseURL: baseURL, path: "chat/completions")
         var request = URLRequest(url: url)
@@ -178,6 +179,10 @@ enum OpenAICompatibleCore {
             }
 
             for choice in chunk.choices {
+                if let reasoning = choice.delta.reasoningContent ?? choice.delta.reasoning, !reasoning.isEmpty {
+                    onReasoningDelta(reasoning)
+                }
+
                 if let piece = choice.delta.content, !piece.isEmpty {
                     if firstTextDeltaAt == nil {
                         firstTextDeltaAt = Date()
@@ -443,10 +448,14 @@ private struct StreamChoice: Decodable {
 
 private struct StreamDelta: Decodable {
     let content: String?
+    let reasoningContent: String?
+    let reasoning: String?
     let toolCalls: [StreamToolCallDelta]?
 
     enum CodingKeys: String, CodingKey {
         case content
+        case reasoningContent = "reasoning_content"
+        case reasoning
         case toolCalls = "tool_calls"
     }
 }

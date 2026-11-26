@@ -578,6 +578,8 @@ private func eventKinds(_ events: [AgentEvent]) -> [String] {
             return "messageStart:\(role)"
         case .messageTextDelta:
             return "messageTextDelta"
+        case .messageReasoningDelta:
+            return "messageReasoningDelta"
         case .messageEnd:
             return "messageEnd"
         case .toolExecutionStart(let name, _):

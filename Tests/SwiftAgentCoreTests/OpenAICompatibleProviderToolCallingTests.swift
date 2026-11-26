@@ -65,6 +65,34 @@ final class OpenAICompatibleProviderToolCallingTests: XCTestCase {
         XCTAssertEqual(function?["name"] as? String, "ping_test_tool")
     }
 
+    func testSendMessageStreamsReasoningSeparatelyFromText() async throws {
+        URLProtocolMock.setHandler { _ in
+            URLProtocolMock.Response(
+                statusCode: 200,
+                headers: ["Content-Type": "text/event-stream"],
+                body: Self.sse([
+                    #"{"choices":[{"delta":{"reasoning_content":"Add the "}}]}"#,
+                    #"{"choices":[{"delta":{"reasoning":"numbers."}}]}"#,
+                    #"{"choices":[{"delta":{"content":"4"}}]}"#
+                ])
+            )
+        }
+
+        var reasoning = ""
+        var text = ""
+        let response = try await makeProvider().sendMessage(
+            system: "",
+            messages: [.text(role: .user, "2+2?")],
+            tools: [],
+            onTextDelta: { text += $0 },
+            onReasoningDelta: { reasoning += $0 }
+        )
+
+        XCTAssertEqual(reasoning, "Add the numbers.")
+        XCTAssertEqual(text, "4")
+        XCTAssertEqual(response.contentBlocks, [.text("4")])
+    }
+
     func testSendMessageParsesToolCallsFromStream() async throws {
         URLProtocolMock.setHandler { _ in
             URLProtocolMock.Response(

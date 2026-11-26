@@ -72,6 +72,16 @@ public final actor OpenAICompatibleProvider: LLMProvider {
         tools: [ToolDefinition],
         onTextDelta: @escaping (String) -> Void
     ) async throws -> LLMResponse {
+        try await sendMessage(system: system, messages: messages, tools: tools, onTextDelta: onTextDelta, onReasoningDelta: { _ in })
+    }
+
+    public func sendMessage(
+        system: String,
+        messages: [LLMMessage],
+        tools: [ToolDefinition],
+        onTextDelta: @escaping (String) -> Void,
+        onReasoningDelta: @escaping (String) -> Void
+    ) async throws -> LLMResponse {
         let auth = try await resolveAuthMethod()
         let headers = profile.mergedHeaders(with: config.headers)
         return try await OpenAICompatibleCore.sendMessage(
@@ -82,7 +92,8 @@ public final actor OpenAICompatibleProvider: LLMProvider {
             system: system,
             messages: messages,
             tools: tools,
-            onTextDelta: onTextDelta
+            onTextDelta: onTextDelta,
+            onReasoningDelta: onReasoningDelta
         )
     }
 

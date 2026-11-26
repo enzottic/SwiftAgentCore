@@ -108,14 +108,16 @@ public func runAgentLoop(
                 system: String,
                 messages: [LLMMessage],
                 tools: [ToolDefinition],
-                onTextDelta: @escaping (String) -> Void
+                onTextDelta: @escaping (String) -> Void,
+                onReasoningDelta: @escaping (String) -> Void
             ) async throws -> LLMResponse {
                 guard let timeout = try effectiveCallTimeout() else {
                     return try await config.provider.sendMessage(
                         system: system,
                         messages: messages,
                         tools: tools,
-                        onTextDelta: onTextDelta
+                        onTextDelta: onTextDelta,
+                        onReasoningDelta: onReasoningDelta
                     )
                 }
 
@@ -125,7 +127,8 @@ public func runAgentLoop(
                             system: system,
                             messages: messages,
                             tools: tools,
-                            onTextDelta: onTextDelta
+                            onTextDelta: onTextDelta,
+                            onReasoningDelta: onReasoningDelta
                         )
                     }
                     group.addTask {
@@ -152,7 +155,8 @@ public func runAgentLoop(
                 system: String,
                 messages: [LLMMessage],
                 tools: [ToolDefinition],
-                onTextDelta: @escaping (String) -> Void
+                onTextDelta: @escaping (String) -> Void,
+                onReasoningDelta: @escaping (String) -> Void
             ) async throws -> LLMResponse {
                 var retriesRemaining = config.maxRetries
 
@@ -163,7 +167,8 @@ public func runAgentLoop(
                             system: system,
                             messages: messages,
                             tools: tools,
-                            onTextDelta: onTextDelta
+                            onTextDelta: onTextDelta,
+                            onReasoningDelta: onReasoningDelta
                         )
                     } catch {
                         guard !Task.isCancelled else { throw error }
@@ -232,6 +237,9 @@ public func runAgentLoop(
                             tools: registry.definitions,
                             onTextDelta: { delta in
                                 emit(.messageTextDelta(delta))
+                            },
+                            onReasoningDelta: { delta in
+                                emit(.messageReasoningDelta(delta))
                             }
                         )
                         emit(.messageEnd)

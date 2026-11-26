@@ -14,6 +14,7 @@ public enum AgentEvent {
     case turnEnd(turnIndex: Int)
     case messageStart(role: MessageRole)
     case messageTextDelta(String)
+    case messageReasoningDelta(String)
     case messageEnd
     case toolExecutionStart(name: String, input: JSONObject)
     case toolExecutionEnd(name: String, result: String, isError: Bool)
