@@ -592,6 +592,8 @@ private func eventKinds(_ events: [AgentEvent]) -> [String] {
             return "usageUpdated"
         case .error:
             return "error"
+        case .messageAppended(let message):
+            return "messageAppended:\(message.role)"
         }
     }
 }

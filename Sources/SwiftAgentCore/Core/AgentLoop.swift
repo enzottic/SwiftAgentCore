@@ -210,6 +210,7 @@ public func runAgentLoop(
                 emit(.turnStart(turnIndex: turnIndex))
 
                 conversation.append(contentsOf: pendingMessages)
+                pendingMessages.forEach { emit(.messageAppended($0)) }
                 pendingMessages.removeAll()
 
                 var shouldContinueTurn = true
@@ -217,6 +218,7 @@ public func runAgentLoop(
                     let steeringBefore = await config.getSteeringMessages()
                     if !steeringBefore.isEmpty {
                         conversation.append(contentsOf: steeringBefore)
+                        steeringBefore.forEach { emit(.messageAppended($0)) }
                     }
 
                     emit(.messageStart(role: .assistant))
@@ -239,6 +241,7 @@ public func runAgentLoop(
 
                         let assistantMessage = LLMMessage(role: .assistant, contentBlocks: response.contentBlocks)
                         conversation.append(assistantMessage)
+                        emit(.messageAppended(assistantMessage))
 
                         let toolUses: [(id: String, name: String, input: JSONObject)] = response.contentBlocks.compactMap { block in
                             guard case .toolUse(let id, let name, let input) = block else { return nil }
@@ -291,12 +294,15 @@ public func runAgentLoop(
                         }
 
                         if !results.isEmpty {
-                            conversation.append(LLMMessage(role: .tool, contentBlocks: results))
+                            let toolMessage = LLMMessage(role: .tool, contentBlocks: results)
+                            conversation.append(toolMessage)
+                            emit(.messageAppended(toolMessage))
                         }
 
                         let steeringAfter = await config.getSteeringMessages()
                         if !steeringAfter.isEmpty {
                             conversation.append(contentsOf: steeringAfter)
+                            steeringAfter.forEach { emit(.messageAppended($0)) }
                         }
                     } catch {
                         emit(.error(error))

@@ -20,5 +20,6 @@ public enum AgentEvent {
     case confirmationRequired(toolName: String, summary: String)
     case confirmationResolved(approved: Bool)
     case usageUpdated(LLMUsage)
+    case messageAppended(LLMMessage)
     case error(Error)
 }
