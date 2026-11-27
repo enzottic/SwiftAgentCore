@@ -148,10 +148,14 @@ public enum ContentBlock: Codable, Sendable, Equatable {
     case text(String)
     case toolUse(id: String, name: String, input: JSONObject)
     case toolResult(toolUseId: String, content: String, isError: Bool)
+    /// An image the user attached, as raw bytes with its MIME type (for example `image/jpeg`).
+    case image(mediaType: String, data: Data)
 
     private enum CodingKeys: String, CodingKey {
         case type
         case text
+        case mediaType
+        case data
         case id
         case name
         case input
@@ -164,6 +168,7 @@ public enum ContentBlock: Codable, Sendable, Equatable {
         case text
         case toolUse
         case toolResult
+        case image
     }
 
     public init(from decoder: Decoder) throws {
@@ -184,6 +189,11 @@ public enum ContentBlock: Codable, Sendable, Equatable {
                 content: try container.decode(String.self, forKey: .content),
                 isError: try container.decode(Bool.self, forKey: .isError)
             )
+        case .image:
+            self = .image(
+                mediaType: try container.decode(String.self, forKey: .mediaType),
+                data: try container.decode(Data.self, forKey: .data)
+            )
         }
     }
 
@@ -203,6 +213,10 @@ public enum ContentBlock: Codable, Sendable, Equatable {
             try container.encode(toolUseId, forKey: .toolUseId)
             try container.encode(content, forKey: .content)
             try container.encode(isError, forKey: .isError)
+        case .image(let mediaType, let data):
+            try container.encode(Kind.image, forKey: .type)
+            try container.encode(mediaType, forKey: .mediaType)
+            try container.encode(data, forKey: .data)
         }
     }
 }
@@ -278,5 +292,13 @@ public struct LLMMessage: Codable, Sendable, Equatable {
             return nil
         }
         .joined()
+    }
+
+    /// The images in this message, in order.
+    public var images: [(mediaType: String, data: Data)] {
+        contentBlocks.compactMap {
+            if case .image(let mediaType, let data) = $0 { return (mediaType, data) }
+            return nil
+        }
     }
 }

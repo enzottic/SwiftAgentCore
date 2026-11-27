@@ -341,7 +341,7 @@ enum OpenAICompatibleCore {
                     result.append(["role": "system", "content": message.textContent])
                 }
             case .user:
-                result.append(["role": "user", "content": message.textContent])
+                result.append(["role": "user", "content": userContent(message)])
             case .assistant:
                 var payload: [String: Any] = ["role": "assistant"]
                 let text = message.textContent
@@ -377,6 +377,23 @@ enum OpenAICompatibleCore {
         }
 
         return result
+    }
+
+    /// Plain text when the message has no images, otherwise OpenAI's content-part array.
+    private static func userContent(_ message: LLMMessage) -> Any {
+        let images = message.images
+        guard !images.isEmpty else { return message.textContent }
+        var parts: [[String: Any]] = images.map { image in
+            [
+                "type": "image_url",
+                "image_url": ["url": "data:\(image.mediaType);base64,\(image.data.base64EncodedString())"],
+            ]
+        }
+        let text = message.textContent
+        if !text.isEmpty {
+            parts.append(["type": "text", "text": text])
+        }
+        return parts
     }
 
     private static func parseJSONObject(from raw: String) -> JSONObject {

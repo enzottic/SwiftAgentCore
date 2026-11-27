@@ -226,8 +226,17 @@ public final actor MiniMaxAnthropicProvider: LLMProvider {
                 continue
             case .user:
                 let textBlocks = message.contentBlocks.compactMap { block -> [String: Any]? in
-                    guard case .text(let text) = block, !text.isEmpty else { return nil }
-                    return ["type": "text", "text": text]
+                    switch block {
+                    case .text(let text) where !text.isEmpty:
+                        return ["type": "text", "text": text]
+                    case .image(let mediaType, let data):
+                        return [
+                            "type": "image",
+                            "source": ["type": "base64", "media_type": mediaType, "data": data.base64EncodedString()],
+                        ]
+                    default:
+                        return nil
+                    }
                 }
                 if !textBlocks.isEmpty {
                     output.append(["role": "user", "content": textBlocks])
@@ -246,7 +255,7 @@ public final actor MiniMaxAnthropicProvider: LLMProvider {
                             "name": name,
                             "input": input.mapValues(\.anyValue),
                         ])
-                    case .toolResult:
+                    case .toolResult, .image:
                         continue
                     }
                 }
