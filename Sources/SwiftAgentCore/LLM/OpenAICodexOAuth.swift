@@ -1,5 +1,12 @@
 import Foundation
+#if canImport(CryptoKit)
 import CryptoKit
+#else
+import Crypto
+#endif
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 public struct OpenAICodexOAuth: OAuthProvider {
     public let providerId: String = "openai-codex"
@@ -171,9 +178,9 @@ public struct OpenAICodexOAuth: OAuthProvider {
     }
 
     private static func randomURLSafeString(byteCount: Int) -> String {
-        var bytes = [UInt8](repeating: 0, count: byteCount)
-        _ = SecRandomCopyBytes(kSecRandomDefault, byteCount, &bytes)
-        let data = Data(bytes)
+        // SystemRandomNumberGenerator is cryptographically secure on every platform.
+        var generator = SystemRandomNumberGenerator()
+        let data = Data((0..<byteCount).map { _ in UInt8.random(in: .min ... .max, using: &generator) })
         return data.base64EncodedString()
             .replacingOccurrences(of: "+", with: "-")
             .replacingOccurrences(of: "/", with: "_")

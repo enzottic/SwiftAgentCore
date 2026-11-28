@@ -73,7 +73,7 @@ public enum JSONValue: Codable, Equatable, Sendable {
         case let string as String:
             return .string(string)
         case let number as NSNumber:
-            if CFGetTypeID(number) == CFBooleanGetTypeID() {
+            if Self.isBoolean(number) {
                 return .bool(number.boolValue)
             }
             return .number(number.doubleValue)
@@ -84,6 +84,15 @@ public enum JSONValue: Codable, Equatable, Sendable {
         default:
             return .null
         }
+    }
+
+    /// JSONSerialization hands back booleans as NSNumber, and on Linux `1 is Bool` is true, so ask the number itself.
+    private static func isBoolean(_ number: NSNumber) -> Bool {
+        #if canImport(Darwin)
+        return CFGetTypeID(number) == CFBooleanGetTypeID()
+        #else
+        return String(cString: number.objCType) == "c"
+        #endif
     }
 
     public var stringValue: String? {

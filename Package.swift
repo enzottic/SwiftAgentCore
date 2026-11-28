@@ -10,9 +10,16 @@ let package = Package(
     products: [
         .library(name: "SwiftAgentCore", targets: ["SwiftAgentCore"])
     ],
+    dependencies: [
+        // CryptoKit's API for Linux, where CryptoKit doesn't exist.
+        .package(url: "https://github.com/apple/swift-crypto.git", "3.0.0"..<"5.0.0"),
+    ],
     targets: [
         .target(
             name: "SwiftAgentCore",
+            dependencies: [
+                .product(name: "Crypto", package: "swift-crypto", condition: .when(platforms: [.linux])),
+            ],
             path: "Sources/SwiftAgentCore"
         ),
         .testTarget(
