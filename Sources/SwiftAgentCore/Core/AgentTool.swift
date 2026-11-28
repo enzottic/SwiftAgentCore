@@ -13,4 +13,11 @@ public protocol AgentTool {
 
     func execute(input: JSONObject) async throws -> String
     func humanReadableSummary(for input: JSONObject) -> String
+    /// Whether this particular call needs the user's approval. Defaults to `safetyLevel == .needsConfirmation`;
+    /// override it to let harmless calls of an otherwise gated tool through.
+    func needsConfirmation(for input: JSONObject) -> Bool
+}
+
+public extension AgentTool {
+    func needsConfirmation(for input: JSONObject) -> Bool { safetyLevel == .needsConfirmation }
 }

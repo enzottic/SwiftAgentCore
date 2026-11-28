@@ -272,7 +272,7 @@ public func runAgentLoop(
                                 continue
                             }
 
-                            if tool.safetyLevel == .needsConfirmation {
+                            if tool.needsConfirmation(for: toolCall.input) {
                                 let summary = tool.humanReadableSummary(for: toolCall.input)
                                 emit(.confirmationRequired(toolName: tool.name, summary: summary))
                                 let approved = await config.confirmationHandler(tool.name, summary)
