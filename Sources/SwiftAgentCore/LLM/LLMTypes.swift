@@ -239,11 +239,23 @@ public struct LLMUsage: Codable, Sendable, Equatable {
     public var inputTokens: Int?
     public var outputTokens: Int?
     public var totalTokens: Int?
+    /// Input tokens served from the provider's prompt cache (part of `inputTokens`).
+    public var cachedInputTokens: Int?
+    /// Thinking tokens (part of `outputTokens`).
+    public var reasoningTokens: Int?
+    /// What the call cost in US dollars, when the provider reports it (OpenRouter does).
+    public var cost: Double?
 
-    public init(inputTokens: Int? = nil, outputTokens: Int? = nil, totalTokens: Int? = nil) {
+    public init(
+        inputTokens: Int? = nil, outputTokens: Int? = nil, totalTokens: Int? = nil,
+        cachedInputTokens: Int? = nil, reasoningTokens: Int? = nil, cost: Double? = nil
+    ) {
         self.inputTokens = inputTokens
         self.outputTokens = outputTokens
         self.totalTokens = totalTokens
+        self.cachedInputTokens = cachedInputTokens
+        self.reasoningTokens = reasoningTokens
+        self.cost = cost
     }
 }
 
@@ -264,17 +276,21 @@ public struct LLMProviderConfig: Codable, Sendable, Equatable {
     public var authMethod: LLMAuthMethod
     public var model: String
     public var headers: [String: String]
+    /// Extra top-level fields merged into each chat request body, like OpenRouter's `reasoning`.
+    public var extraBody: JSONObject
 
     public init(
         baseURL: URL,
         authMethod: LLMAuthMethod,
         model: String,
-        headers: [String: String] = [:]
+        headers: [String: String] = [:],
+        extraBody: JSONObject = [:]
     ) {
         self.baseURL = baseURL
         self.authMethod = authMethod
         self.model = model
         self.headers = headers
+        self.extraBody = extraBody
     }
 }
 

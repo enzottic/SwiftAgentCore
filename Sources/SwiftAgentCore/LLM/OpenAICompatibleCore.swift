@@ -66,6 +66,7 @@ enum OpenAICompatibleCore {
         system: String,
         messages: [LLMMessage],
         tools: [ToolDefinition],
+        extraBody: JSONObject = [:],
         onTextDelta: @escaping (String) -> Void,
         onReasoningDelta: @escaping (String) -> Void = { _ in }
     ) async throws -> LLMResponse {
@@ -81,8 +82,13 @@ enum OpenAICompatibleCore {
             request.setValue(value, forHTTPHeaderField: key)
         }
 
-        let payload = try buildPayload(system: system, messages: messages, tools: tools, model: model)
-        request.httpBody = try JSONSerialization.data(withJSONObject: payload)
+        var payload = try buildPayload(system: system, messages: messages, tools: tools, model: model)
+        for (key, value) in extraBody {
+            payload[key] = value.anyValue
+        }
+        // Sorted keys keep the bytes of an unchanged prefix identical between calls (and server restarts),
+        // which prompt caches match on.
+        request.httpBody = try JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys])
         let requestStartedAt = Date()
         debugLog(
             "request prepared model=\(model) timeout=\(Int(request.timeoutInterval))s messages=\(messages.count) tools=\(tools.count)"
@@ -177,7 +183,10 @@ enum OpenAICompatibleCore {
                 usage = LLMUsage(
                     inputTokens: payloadUsage.promptTokens,
                     outputTokens: payloadUsage.completionTokens,
-                    totalTokens: payloadUsage.totalTokens
+                    totalTokens: payloadUsage.totalTokens,
+                    cachedInputTokens: payloadUsage.promptTokensDetails?.cachedTokens,
+                    reasoningTokens: payloadUsage.completionTokensDetails?.reasoningTokens,
+                    cost: payloadUsage.cost
                 )
             }
 
@@ -352,7 +361,7 @@ enum OpenAICompatibleCore {
 
                 let toolCalls: [[String: Any]] = message.contentBlocks.compactMap { block in
                     guard case .toolUse(let id, let name, let input) = block else { return nil }
-                    let argumentsData = try? JSONSerialization.data(withJSONObject: input.mapValues(\.anyValue))
+                    let argumentsData = try? JSONSerialization.data(withJSONObject: input.mapValues(\.anyValue), options: [.sortedKeys])
                     let arguments = argumentsData.flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
                     return [
                         "id": id,
@@ -495,11 +504,27 @@ private struct StreamUsage: Decodable {
     let promptTokens: Int?
     let completionTokens: Int?
     let totalTokens: Int?
+    let promptTokensDetails: PromptDetails?
+    let completionTokensDetails: CompletionDetails?
+    let cost: Double?
+
+    struct PromptDetails: Decodable {
+        let cachedTokens: Int?
+        enum CodingKeys: String, CodingKey { case cachedTokens = "cached_tokens" }
+    }
+
+    struct CompletionDetails: Decodable {
+        let reasoningTokens: Int?
+        enum CodingKeys: String, CodingKey { case reasoningTokens = "reasoning_tokens" }
+    }
 
     enum CodingKeys: String, CodingKey {
         case promptTokens = "prompt_tokens"
         case completionTokens = "completion_tokens"
         case totalTokens = "total_tokens"
+        case promptTokensDetails = "prompt_tokens_details"
+        case completionTokensDetails = "completion_tokens_details"
+        case cost
     }
 }
 

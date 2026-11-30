@@ -92,6 +92,7 @@ public final actor OpenAICompatibleProvider: LLMProvider {
             system: system,
             messages: messages,
             tools: tools,
+            extraBody: config.extraBody,
             onTextDelta: onTextDelta,
             onReasoningDelta: onReasoningDelta
         )
